@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Zen Market — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Rajdhani:wght@700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#080a0e;--surface:#0f1117;--surface2:#151820;--border:#1e2230;--border2:#252a3a;--accent:#00e5ff;--green:#00ff9d;--yellow:#ffd166;--red:#ff4d6d;--text:#dce3f0;--text2:#8b95b0;--text3:#4a5068;--sw:224px}
+html,body{height:100%}
+body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,229,255,.01) 2px,rgba(0,229,255,.01) 4px)}
+.page-wrap{flex:1;min-width:0;margin-left:var(--sw);display:flex;flex-direction:column;position:relative;z-index:1;opacity:0;animation:pageIn .3s ease forwards}
+@keyframes pageIn{to{opacity:1}}
+body.leaving .page-wrap{animation:pageOut .25s ease forwards}
+@keyframes pageOut{to{opacity:0;transform:translateY(-8px)}}
+.sidebar{width:var(--sw);min-height:100vh;background:var(--surface);border-right:1px solid var(--border2);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:10}
+.sb-logo{padding:22px 20px 16px;border-bottom:1px solid var(--border)}
+.logo{font-family:'Rajdhani',sans-serif;font-size:1.35rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.logo span{color:var(--accent);text-shadow:0 0 14px rgba(0,229,255,.5)}
+.logo-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);margin-left:4px;vertical-align:middle;box-shadow:0 0 8px rgba(0,255,157,.7);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+.sb-sub{font-family:'JetBrains Mono',monospace;font-size:.55rem;letter-spacing:.11em;color:var(--text3);text-transform:uppercase;margin-top:3px}
+.nav{flex:1;padding:16px 10px;display:flex;flex-direction:column;gap:3px;overflow-y:auto}
+.nav-lbl{font-family:'JetBrains Mono',monospace;font-size:.55rem;letter-spacing:.16em;color:var(--text3);text-transform:uppercase;padding:0 10px;margin:10px 0 5px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;font-size:.85rem;font-weight:600;color:var(--text2);text-decoration:none;border:1px solid transparent;background:none;width:100%;text-align:left;cursor:pointer;transition:background .12s,color .12s;font-family:'Space Grotesk',sans-serif}
+.nav-item:hover{background:rgba(255,255,255,.04);color:var(--text)}
+.nav-item.active{background:rgba(0,229,255,.08);color:var(--accent);border-color:rgba(0,229,255,.15)}
+.nav-icon{font-size:15px;width:18px;text-align:center;flex-shrink:0}
+.nav-badge{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:.58rem;padding:1px 7px;border-radius:3px;background:rgba(0,229,255,.12);color:var(--accent)}
+.sb-footer{padding:14px 10px;border-top:1px solid var(--border)}
+.user-card{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:8px;background:var(--surface2);border:1px solid var(--border2);cursor:pointer;transition:border-color .15s}
+.user-card:hover{border-color:rgba(0,229,255,.3)}
+.avatar{width:32px;height:32px;border-radius:8px;background:rgba(0,229,255,.12);border:1px solid rgba(0,229,255,.2);display:flex;align-items:center;justify-content:center;font-family:'Rajdhani',sans-serif;font-size:.85rem;font-weight:700;color:var(--accent);overflow:hidden;flex-shrink:0}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.u-name{font-size:.8rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100px}
+.u-role{font-family:'JetBrains Mono',monospace;font-size:.56rem;color:var(--text3);letter-spacing:.1em;text-transform:uppercase}
+.logout-btn{margin-left:auto;background:none;border:none;color:var(--text3);cursor:pointer;font-size:14px;transition:color .12s;padding:4px;flex-shrink:0}
+.logout-btn:hover{color:var(--red)}
+.main{flex:1;width:100%;padding:32px 28px}
+.page{display:none}
+.page.active{display:block;animation:pageIn .25s ease}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px}
+.page-title{font-family:'Rajdhani',sans-serif;font-size:1.55rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.page-title span{color:var(--accent)}
+.clock{font-family:'JetBrains Mono',monospace;font-size:.67rem;color:var(--text3);background:var(--surface);border:1px solid var(--border2);padding:5px 12px;border-radius:6px}
+.alert-banner{display:none;align-items:center;gap:12px;background:rgba(255,209,102,.07);border:1px solid rgba(255,209,102,.25);border-radius:10px;padding:11px 15px;margin-bottom:18px;animation:slideDown .3s ease}
+.alert-banner.show{display:flex}
+@keyframes slideDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+.alert-icon{font-size:18px;flex-shrink:0}
+.alert-text{font-size:.82rem;color:var(--yellow);flex:1}
+.alert-text strong{font-weight:700}
+.alert-items{font-family:'JetBrains Mono',monospace;font-size:.7rem;margin-top:3px;color:rgba(255,209,102,.75)}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:13px;margin-bottom:22px}
+.stat-card{background:var(--surface);border:1px solid var(--border2);border-radius:12px;padding:18px;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:12px 12px 0 0}
+.stat-card:nth-child(1)::before{background:var(--accent);box-shadow:0 0 12px rgba(0,229,255,.5)}
+.stat-card:nth-child(2)::before{background:var(--green);box-shadow:0 0 12px rgba(0,255,157,.5)}
+.stat-card:nth-child(3)::before{background:var(--yellow);box-shadow:0 0 12px rgba(255,209,102,.5)}
+.stat-card:nth-child(4)::before{background:var(--red);box-shadow:0 0 12px rgba(255,77,109,.5)}
+.s-lbl{font-family:'JetBrains Mono',monospace;font-size:.58rem;letter-spacing:.14em;color:var(--text3);text-transform:uppercase;margin-bottom:9px}
+.s-val{font-family:'Rajdhani',sans-serif;font-size:2rem;font-weight:700;line-height:1}
+.stat-card:nth-child(1) .s-val{color:var(--accent)}
+.stat-card:nth-child(2) .s-val{color:var(--green)}
+.stat-card:nth-child(3) .s-val{color:var(--yellow)}
+.stat-card:nth-child(4) .s-val{color:var(--red)}
+.s-sub{font-size:.73rem;color:var(--text3);margin-top:5px}
+.content-grid{display:grid;grid-template-columns:1fr 310px;gap:16px}
+.panel{background:var(--surface);border:1px solid var(--border2);border-radius:12px;overflow:hidden}
+.panel-hdr{display:flex;align-items:center;justify-content:space-between;padding:13px 17px;border-bottom:1px solid var(--border)}
+.p-title{font-family:'JetBrains Mono',monospace;font-size:.63rem;letter-spacing:.14em;color:var(--text3);text-transform:uppercase}
+.p-action{font-size:.73rem;color:var(--accent);text-decoration:none;font-weight:600;opacity:.8;transition:opacity .12s;background:none;border:none;cursor:pointer;font-family:'Space Grotesk',sans-serif}
+.p-action:hover{opacity:1}
+.mini-tbl{width:100%;border-collapse:collapse}
+.mini-tbl thead tr{background:var(--surface2);border-bottom:1px solid var(--border)}
+.mini-tbl th{padding:8px 15px;text-align:left;font-family:'JetBrains Mono',monospace;font-size:.57rem;letter-spacing:.14em;text-transform:uppercase;color:var(--text3);font-weight:400}
+.mini-tbl tbody tr{border-bottom:1px solid var(--border);transition:background .1s}
+.mini-tbl tbody tr:last-child{border-bottom:none}
+.mini-tbl tbody tr:hover{background:rgba(0,229,255,.025)}
+.mini-tbl td{padding:10px 15px;font-size:.82rem;vertical-align:middle}
+.td-name{font-weight:600}
+.td-price{font-family:'JetBrains Mono',monospace;color:var(--yellow);font-size:.78rem}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:4px;font-size:.68rem;font-family:'JetBrains Mono',monospace}
+.pdot{width:5px;height:5px;border-radius:50%;display:inline-block}
+.p-ok{background:rgba(0,255,157,.07);border:1px solid rgba(0,255,157,.2);color:var(--green)}.p-ok .pdot{background:var(--green)}
+.p-low{background:rgba(255,209,102,.07);border:1px solid rgba(255,209,102,.2);color:var(--yellow)}.p-low .pdot{background:var(--yellow)}
+.p-out{background:rgba(255,77,109,.07);border:1px solid rgba(255,77,109,.2);color:var(--red)}.p-out .pdot{background:var(--red)}
+.chart-wrap{padding:16px;height:210px;position:relative}
+.qa-list{display:flex;flex-direction:column;gap:9px;padding:13px}
+.qa-btn{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:9px;border:1px solid var(--border2);background:var(--surface2);cursor:pointer;text-align:left;text-decoration:none;transition:all .13s;width:100%;font-family:'Space Grotesk',sans-serif}
+.qa-btn:hover{border-color:var(--accent);background:rgba(0,229,255,.04);transform:translateX(3px)}
+.qa-ico{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.qi-c{background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.2)}
+.qi-g{background:rgba(0,255,157,.1);border:1px solid rgba(0,255,157,.2)}
+.qi-y{background:rgba(255,209,102,.1);border:1px solid rgba(255,209,102,.2)}
+.qa-lbl{font-size:.82rem;font-weight:600;color:var(--text)}
+.qa-sub{font-family:'JetBrains Mono',monospace;font-size:.58rem;color:var(--text3);margin-top:2px}
+.activity{padding:8px 13px;display:flex;flex-direction:column;gap:2px;max-height:260px;overflow-y:auto}
+.act-item{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:.79rem}
+.act-item:last-child{border-bottom:none}
+.act-dot{width:7px;height:7px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.ad-c{background:var(--accent);box-shadow:0 0 6px rgba(0,229,255,.5)}
+.ad-g{background:var(--green);box-shadow:0 0 6px rgba(0,255,157,.5)}
+.ad-y{background:var(--yellow);box-shadow:0 0 6px rgba(255,209,102,.5)}
+.ad-r{background:var(--red);box-shadow:0 0 6px rgba(255,77,109,.5)}
+.act-txt{flex:1;color:var(--text2);line-height:1.4}
+.act-txt strong{color:var(--text);font-weight:600}
+.act-time{font-family:'JetBrains Mono',monospace;font-size:.58rem;color:var(--text3);white-space:nowrap;margin-top:2px}
+/* ABOUT */
+.about-hero{background:var(--surface);border:1px solid var(--border2);border-radius:14px;padding:34px;margin-bottom:16px;position:relative;overflow:hidden}
+.about-hero::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--green));box-shadow:0 0 20px rgba(0,229,255,.4)}
+.ab-logo-row{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.ab-icon{width:52px;height:52px;border-radius:13px;background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.25);display:flex;align-items:center;justify-content:center;font-size:22px}
+.ab-name{font-family:'Rajdhani',sans-serif;font-size:1.65rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.ab-name span{color:var(--accent);text-shadow:0 0 14px rgba(0,229,255,.4)}
+.ab-tag{font-family:'JetBrains Mono',monospace;font-size:.6rem;letter-spacing:.12em;color:var(--text3);text-transform:uppercase;margin-top:3px}
+.ab-desc{font-size:.88rem;color:var(--text2);line-height:1.75;max-width:680px;margin-bottom:18px}
+.ab-desc strong{color:var(--text);font-weight:600}
+.ab-tags{display:flex;flex-wrap:wrap;gap:7px}
+.tag{font-family:'JetBrains Mono',monospace;font-size:.64rem;padding:4px 11px;border-radius:4px;border:1px solid var(--border2);color:var(--text2)}
+.tc{border-color:rgba(0,229,255,.3);color:var(--accent);background:rgba(0,229,255,.06)}
+.tg{border-color:rgba(0,255,157,.3);color:var(--green);background:rgba(0,255,157,.06)}
+.ab-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:16px}
+.ab-card{background:var(--surface);border:1px solid var(--border2);border-radius:12px;padding:20px}
+.ab-card-ico{font-size:19px;margin-bottom:9px}
+.ab-card-title{font-family:'Rajdhani',sans-serif;font-size:.95rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text);margin-bottom:9px}
+.ab-list{list-style:none;display:flex;flex-direction:column;gap:6px}
+.ab-list li{font-size:.8rem;color:var(--text2);display:flex;align-items:flex-start;gap:7px;line-height:1.5}
+.ab-list li::before{content:'\2192';font-family:'JetBrains Mono',monospace;color:var(--accent);font-size:.68rem;margin-top:2px;flex-shrink:0}
+.ab-team{background:var(--surface);border:1px solid var(--border2);border-radius:12px;padding:20px}
+.sec-lbl{font-family:'JetBrains Mono',monospace;font-size:.6rem;letter-spacing:.16em;color:var(--text3);text-transform:uppercase;margin-bottom:12px}
+.team-row{display:flex;flex-wrap:wrap;gap:9px}
+.tm{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--border2);border-radius:9px;padding:9px 13px}
+.tm-av{width:32px;height:32px;border-radius:8px;background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.2);display:flex;align-items:center;justify-content:center;font-family:'Rajdhani',sans-serif;font-size:.78rem;font-weight:700;color:var(--accent);overflow:hidden;flex-shrink:0}
+.tm-av img{width:100%;height:100%;object-fit:cover;border-radius:8px}
+.tm-name{font-size:.8rem;font-weight:600;color:var(--text)}
+.tm-role{font-family:'JetBrains Mono',monospace;font-size:.55rem;color:var(--text3);text-transform:uppercase;margin-top:2px}
+.stack-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}
+.sp{font-family:'JetBrains Mono',monospace;font-size:.64rem;padding:5px 12px;border-radius:5px;background:var(--surface2);border:1px solid var(--border2);color:var(--text2)}
+.sp.hl{border-color:rgba(0,229,255,.3);color:var(--accent);background:rgba(0,229,255,.05)}
+.divider-line{height:1px;background:var(--border);margin:16px 0}
+.btn-sm{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:.77rem;background:var(--accent);color:#080a0e;border:none;border-radius:6px;padding:7px 15px;cursor:pointer;box-shadow:0 0 16px rgba(0,229,255,.18);transition:all .13s;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn-sm:hover{background:#1af0ff;box-shadow:0 0 24px rgba(0,229,255,.35)}
+.btn-sm-outline{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:.77rem;background:transparent;color:var(--green);border:1px solid rgba(0,255,157,.3);border-radius:6px;padding:6px 13px;cursor:pointer;transition:all .13s;display:inline-flex;align-items:center;gap:5px}
+.btn-sm-outline:hover{background:rgba(0,255,157,.08);border-color:var(--green)}
+#toast-container{position:fixed;bottom:22px;right:22px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{font-family:'Space Grotesk',sans-serif;font-size:.81rem;font-weight:600;padding:11px 17px;border-radius:9px;border:1px solid;display:flex;align-items:center;gap:10px;min-width:210px;animation:toastIn .3s ease;pointer-events:none;box-shadow:0 4px 24px rgba(0,0,0,.4)}
+.toast.removing{animation:toastOut .3s ease forwards}
+@keyframes toastIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+@keyframes toastOut{to{opacity:0;transform:translateX(20px)}}
+.toast-success{background:rgba(0,255,157,.08);border-color:rgba(0,255,157,.25);color:var(--green)}
+.toast-error{background:rgba(255,77,109,.08);border-color:rgba(255,77,109,.25);color:var(--red)}
+.toast-info{background:rgba(0,229,255,.08);border-color:rgba(0,229,255,.25);color:var(--accent)}
+.toast-icon{font-size:14px;flex-shrink:0}
+/* REPORTS */
+.report-tabs{display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap}
+.report-tab{font-family:'JetBrains Mono',monospace;font-size:.63rem;letter-spacing:.1em;text-transform:uppercase;padding:7px 15px;border-radius:7px;border:1px solid var(--border2);color:var(--text3);background:transparent;cursor:pointer;transition:all .13s;display:flex;align-items:center;gap:6px}
+.report-tab:hover{color:var(--text2)}
+.report-tab.active{background:rgba(0,229,255,.09);border-color:rgba(0,229,255,.25);color:var(--accent)}
+.report-tab-badge{font-family:'JetBrains Mono',monospace;font-size:.55rem;padding:1px 6px;border-radius:3px;background:rgba(255,77,109,.18);color:var(--red)}
+.report-tab-badge-g{background:rgba(0,255,157,.13);color:var(--green)}
+.report-tab-badge-p{background:rgba(192,132,252,.13);color:#c084fc}
+.report-section{display:none}
+.report-section.active{display:block}
+.report-empty{text-align:center;padding:52px 20px;color:var(--text3)}
+.re-icon{font-size:44px;opacity:.3;margin-bottom:11px}
+.re-txt{font-family:'JetBrains Mono',monospace;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase}
+.rpt-card{background:var(--surface);border:1px solid var(--border2);border-radius:11px;padding:15px 17px;margin-bottom:9px;transition:border-color .13s}
+.rpt-card:hover{border-color:rgba(0,229,255,.18)}
+.rpt-hdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:9px;gap:8px;flex-wrap:wrap}
+.rpt-order{font-family:'JetBrains Mono',monospace;font-size:.73rem;color:var(--accent)}
+.rpt-cust{font-weight:700;font-size:.88rem}
+.rpt-date{font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--text3)}
+.rpt-reason-box{background:rgba(255,77,109,.05);border:1px solid rgba(255,77,109,.15);border-radius:7px;padding:9px 12px;font-size:.81rem;color:var(--text2);line-height:1.5}
+.rpt-reason-lbl{font-family:'JetBrains Mono',monospace;font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;color:var(--red);margin-bottom:4px}
+.rpt-received-box{background:rgba(0,255,157,.05);border:1px solid rgba(0,255,157,.15);border-radius:7px;padding:9px 12px}
+.rpt-total{font-family:'Rajdhani',sans-serif;font-size:1.05rem;font-weight:700;color:var(--yellow)}
+.rv-star-row{display:flex;align-items:center;gap:8px;margin:6px 0}
+.rv-stars{color:var(--yellow);font-size:13px;letter-spacing:1px}
+.rv-comment-admin{font-size:.8rem;color:var(--text2);line-height:1.55;font-style:italic}
+.rv-comment-admin::before{content:'"'}
+.rv-comment-admin::after{content:'"'}
+.rv-item-admin{padding:8px 0;border-bottom:1px solid var(--border)}
+.rv-item-admin:last-child{border-bottom:none}
+.rv-product-name{font-weight:700;font-size:.82rem;margin-bottom:4px}
+/* FULL ACTIVITY */
+.activity-full-wrap{background:var(--surface);border:1px solid var(--border2);border-radius:12px;overflow:hidden}
+.activity-full-list{padding:8px 14px;max-height:calc(100vh - 260px);overflow-y:auto}
+.act-row-full{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:.82rem}
+.act-row-full:last-child{border-bottom:none}
+.act-num{font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--text3);min-width:30px;margin-top:3px}
+.act-dot-full{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.act-txt-full{flex:1;color:var(--text2);line-height:1.45}
+.act-txt-full strong{color:var(--text);font-weight:600}
+.act-time-full{font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--text3);white-space:nowrap;margin-top:2px}
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(4,6,12,.88);backdrop-filter:blur(6px);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:14px;padding:28px;width:100%;max-width:440px;margin:18px;animation:slideUp .2s ease;box-shadow:0 0 60px rgba(0,229,255,.06);max-height:92vh;overflow-y:auto}
+@keyframes slideUp{from{transform:translateY(14px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-hdr{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+.modal-ico{width:34px;height:34px;border-radius:8px;background:rgba(0,229,255,.09);border:1px solid rgba(0,229,255,.2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.modal-title{font-family:'Rajdhani',sans-serif;font-size:1.15rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.form-group{margin-bottom:13px}
+.form-lbl{display:block;font-family:'JetBrains Mono',monospace;font-size:.59rem;letter-spacing:.14em;color:var(--text3);text-transform:uppercase;margin-bottom:6px}
+.form-input{width:100%;background:var(--bg);border:1px solid var(--border2);border-radius:7px;padding:9px 12px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:.82rem;outline:none;transition:border-color .14s,box-shadow .14s}
+.form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,229,255,.1)}
+.form-input::placeholder{color:var(--text3)}
+.modal-actions{display:flex;gap:9px;justify-content:flex-end;margin-top:16px}
+.btn-ghost{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:.8rem;background:transparent;color:var(--text2);border:1px solid var(--border2);padding:8px 18px;border-radius:7px;cursor:pointer;transition:all .12s}
+.btn-ghost:hover{border-color:var(--text2);color:var(--text)}
+.btn-primary{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:.8rem;background:linear-gradient(135deg,var(--accent),#0099ff);color:#080a0e;border:none;padding:8px 20px;border-radius:7px;cursor:pointer;box-shadow:0 0 18px rgba(0,229,255,.18);transition:all .14s}
+.btn-primary:hover{box-shadow:0 0 26px rgba(0,229,255,.32);transform:translateY(-1px)}
+.avatar-picker{display:flex;align-items:center;gap:13px;margin-bottom:16px;padding:13px;background:var(--surface2);border:1px solid var(--border2);border-radius:10px}
+.avatar-preview{width:50px;height:50px;border-radius:11px;background:rgba(0,229,255,.12);border:1px solid rgba(0,229,255,.2);display:flex;align-items:center;justify-content:center;font-family:'Rajdhani',sans-serif;font-size:1.15rem;font-weight:700;color:var(--accent);overflow:hidden;flex-shrink:0}
+.avatar-preview img{width:100%;height:100%;object-fit:cover}
+.avatar-upload-btn{font-family:'JetBrains Mono',monospace;font-size:.63rem;letter-spacing:.07em;background:rgba(0,229,255,.09);border:1px solid rgba(0,229,255,.22);color:var(--accent);padding:7px 13px;border-radius:6px;cursor:pointer;transition:all .13s;display:inline-block}
+.avatar-upload-btn:hover{background:rgba(0,229,255,.16)}
+.avatar-hint{font-family:'JetBrains Mono',monospace;font-size:.57rem;color:var(--text3);margin-top:4px}
+#avatar-file-input{display:none}
+@media(max-width:900px){.content-grid{grid-template-columns:1fr}}
+@media(max-width:660px){.sidebar{display:none}.page-wrap{margin-left:0}.main{padding:22px 16px}}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="logo">ZEN <span>MKT</span><span class="logo-dot"></span></div>
+    <div class="sb-sub">// PC Shop Inventory</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-lbl">Main</div>
+    <button class="nav-item active" id="nav-dashboard" onclick="showPage('dashboard')"><span class="nav-icon">&#x26A1;</span> Dashboard</button>
+    <a class="nav-item" href="index.html" onclick="navigate(event,'index.html')"><span class="nav-icon">&#x1F4E6;</span> Products<span class="nav-badge" id="sb-badge">0</span></a>
+    <div class="nav-lbl">System</div>
+    <button class="nav-item" id="nav-reports" onclick="showPage('reports')"><span class="nav-icon">&#x1F4CA;</span> Reports<span class="nav-badge" id="report-badge" style="display:none;background:rgba(255,77,109,.18);color:var(--red)">0</span></button>
+    <button class="nav-item" id="nav-activity" onclick="showPage('activity')"><span class="nav-icon">&#x1F4CB;</span> Activity Log</button>
+    <button class="nav-item" id="nav-about" onclick="showPage('about')"><span class="nav-icon">&#x2139;&#xFE0F;</span> About</button>
+  </nav>
+  <div class="sb-footer">
+    <div class="user-card" onclick="openProfileModal()" title="Click to edit profile">
+      <div class="avatar" id="sb-avatar">AD</div>
+      <div style="min-width:0"><div class="u-name" id="sb-uname">Admin</div><div class="u-role" id="sb-urole">Administrator</div></div>
+      <button class="logout-btn" onclick="event.stopPropagation();doLogout()" title="Logout">&#x2715;</button>
+    </div>
+  </div>
+</aside>
+
+<div class="page-wrap">
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="topbar">
+        <div class="page-title">DASH<span>BOARD</span></div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="clock" id="clock">--:-- --</div>
+          <a class="btn-sm" href="index.html" onclick="navigate(event,'index.html')">Manage Products &#x2192;</a>
+        </div>
+      </div>
+      <div class="alert-banner" id="alert-banner">
+        <div class="alert-icon">&#x26A0;&#xFE0F;</div>
+        <div class="alert-text"><strong>Low Stock Alert</strong><div class="alert-items" id="alert-items"></div></div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="s-lbl">Total Products</div><div class="s-val" id="st-total">0</div><div class="s-sub">PC components</div></div>
+        <div class="stat-card"><div class="s-lbl">In Stock</div><div class="s-val" id="st-stock">0</div><div class="s-sub">Units available</div></div>
+        <div class="stat-card"><div class="s-lbl">Avg. Price</div><div class="s-val" id="st-avg">&#x20B10;</div><div class="s-sub">Across all items</div></div>
+        <div class="stat-card"><div class="s-lbl">Low / Out</div><div class="s-val" id="st-low">0</div><div class="s-sub">Need restocking</div></div>
+      </div>
+      <div class="content-grid">
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="panel">
+            <div class="panel-hdr"><div class="p-title">// Recent Products</div><a class="p-action" href="index.html" onclick="navigate(event,'index.html')">Manage all &#x2192;</a></div>
+            <table class="mini-tbl"><thead><tr><th>#</th><th>Name</th><th>Price</th><th>Stock</th></tr></thead><tbody id="recent-tbody"></tbody></table>
+          </div>
+          <div class="panel">
+            <div class="panel-hdr"><div class="p-title">// Stock Levels</div></div>
+            <div class="chart-wrap"><canvas id="stockChart"></canvas></div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="panel">
+            <div class="panel-hdr"><div class="p-title">// Quick Actions</div></div>
+            <div class="qa-list">
+              <a class="qa-btn" href="index.html" onclick="navigate(event,'index.html')"><div class="qa-ico qi-c">&#x1F4E6;</div><div><div class="qa-lbl">Manage Products</div><div class="qa-sub">Add / Edit / Delete</div></div></a>
+              <button class="qa-btn" onclick="showPage('reports')"><div class="qa-ico qi-g">&#x1F4CA;</div><div><div class="qa-lbl">View Reports</div><div class="qa-sub">Sales &amp; inventory</div></div></button>
+              <button class="qa-btn" onclick="showPage('activity')"><div class="qa-ico qi-y">&#x1F4CB;</div><div><div class="qa-lbl">Activity Log</div><div class="qa-sub">Full history &amp; export</div></div></button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-hdr"><div class="p-title">// Recent Activity</div><button class="p-action" onclick="showPage('activity')">View all &#x2192;</button></div>
+            <div class="activity" id="activity-feed"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REPORTS -->
+    <div class="page" id="page-reports">
+      <div class="topbar">
+        <div class="page-title">RE<span>PORTS</span></div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="clock" id="clock3">--:-- --</div>
+          <button class="btn-sm-outline" onclick="exportReports()">&#x2B07; Export</button>
+          <button class="btn-sm" onclick="refreshReports()">&#x21BB; Refresh</button>
+        </div>
+      </div>
+      <div class="report-tabs">
+        <button class="report-tab active" id="rtab-cancel" onclick="switchReportTab('cancel')">&#x1F6AB; Cancellations <span class="report-tab-badge" id="cancel-badge">0</span></button>
+        <button class="report-tab" id="rtab-received" onclick="switchReportTab('received')">&#x2705; Received Orders <span class="report-tab-badge report-tab-badge-g" id="received-badge">0</span></button>
+        <button class="report-tab" id="rtab-reviews" onclick="switchReportTab('reviews')">&#x2B50; Customer Reviews <span class="report-tab-badge report-tab-badge-p" id="reviews-badge">0</span></button>
+      </div>
+      <div class="report-section active" id="rsect-cancel"><div id="cancel-list"></div></div>
+      <div class="report-section" id="rsect-received"><div id="received-list"></div></div>
+      <div class="report-section" id="rsect-reviews"><div id="reviews-list"></div></div>
+    </div>
+
+    <!-- FULL ACTIVITY LOG -->
+    <div class="page" id="page-activity">
+      <div class="topbar">
+        <div class="page-title">ACTIVITY <span>LOG</span></div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="clock" id="clock4">--:-- --</div>
+          <button class="btn-sm-outline" onclick="exportActivityLog()">&#x2B07; Export Log</button>
+          <button class="btn-sm" onclick="renderFullActivity()">&#x21BB; Refresh</button>
+        </div>
+      </div>
+      <div class="activity-full-wrap">
+        <div class="panel-hdr" style="border-bottom:1px solid var(--border)">
+          <div class="p-title">// All System Activity &mdash; <span id="act-count" style="color:var(--accent)">0</span> entries</div>
+          <button class="p-action" style="color:var(--red)" onclick="clearActivityLog()">Clear Log</button>
+        </div>
+        <div class="activity-full-list" id="activity-full-list"></div>
+      </div>
+    </div>
+
+    <!-- ABOUT -->
+    <div class="page" id="page-about">
+      <div class="topbar"><div class="page-title">ABOUT <span>US</span></div><div class="clock" id="clock2">--:-- --</div></div>
+      <div class="about-hero">
+        <div class="ab-logo-row"><div class="ab-icon">&#x1F5A5;&#xFE0F;</div><div><div class="ab-name">ZEN <span>MARKET</span></div><div class="ab-tag">// PC Shop Inventory System</div></div></div>
+        <p class="ab-desc"><strong>Zen Market</strong> is a web-based inventory and shop management system built for managing PC components and gadgets. It gives administrators a centralized platform to track, organize, and update products.</p>
+        <p class="ab-desc">Designed for <strong>small computer shops and tech businesses</strong>, Zen Market eliminates manual tracking by automating stock monitoring, sending low-stock alerts, and enabling fast search and filtering.</p>
+        <div class="ab-tags"><span class="tag tc">HTML</span><span class="tag tc">CSS</span><span class="tag tc">JavaScript</span><span class="tag tg">PHP</span><span class="tag tg">MySQL</span><span class="tag">VS Code</span><span class="tag">Full-Stack</span></div>
+      </div>
+      <div class="ab-grid">
+        <div class="ab-card"><div class="ab-card-ico">&#x2699;&#xFE0F;</div><div class="ab-card-title">Key Features</div><ul class="ab-list"><li>CRUD operations for all PC components</li><li>Real-time stock monitoring &amp; low-stock alerts</li><li>Search and filter products by category or brand</li><li>Dashboard with summary cards and activity log</li><li>Full activity log with export to file</li></ul></div>
+        <div class="ab-card"><div class="ab-card-ico">&#x1F3AF;</div><div class="ab-card-title">Objectives</div><ul class="ab-list"><li>Efficiently manage PC component inventory</li><li>Automate stock level tracking &amp; alerts</li><li>Provide a user-friendly admin interface</li><li>Reduce human error in stock management</li><li>Generate useful inventory summaries</li></ul></div>
+        <div class="ab-card"><div class="ab-card-ico">&#x1F465;</div><div class="ab-card-title">Target Users</div><ul class="ab-list"><li><strong style="color:var(--text)">Admin</strong> — manages products, inventory &amp; system data</li><li><strong style="color:var(--text)">Staff</strong> — assists in managing inventory and sales</li><li><strong style="color:var(--text)">Shop Owner</strong> — monitors status &amp; business performance</li></ul></div>
+      </div>
+      <div class="ab-team">
+        <div class="sec-lbl">// Project Team — BS INFO 2D</div>
+        <div class="team-row" id="team-row">
+          <div class="tm"><div class="tm-av" id="admin-team-av">AD</div><div><div class="tm-name" id="admin-team-name">Admin</div><div class="tm-role" id="admin-team-role">Administrator</div></div></div>
+          <div class="tm"><div class="tm-av">JD</div><div><div class="tm-name">Jazzer De Jesus</div><div class="tm-role">Developer</div></div></div>
+          <div class="tm"><div class="tm-av">KC</div><div><div class="tm-name">Kianiel Cercado</div><div class="tm-role">Developer</div></div></div>
+          <div class="tm"><div class="tm-av">JM</div><div><div class="tm-name">Jyron Magpantay</div><div class="tm-role">Developer</div></div></div>
+        </div>
+        <div class="divider-line"></div>
+        <div class="sec-lbl">// Technology Stack</div>
+        <div class="stack-row"><span class="sp hl">HTML</span><span class="sp hl">CSS</span><span class="sp hl">JavaScript</span><span class="sp hl">PHP</span><span class="sp hl">MySQL</span><span class="sp">Visual Studio Code</span><span class="sp">XAMPP</span><span class="sp">LSPU</span></div>
+        <div class="divider-line"></div>
+        <div class="sec-lbl">// Instructor</div>
+        <div style="font-size:.86rem;color:var(--text2)">Sir Dungo &nbsp;&middot;&nbsp; <span style="font-family:'JetBrains Mono',monospace;font-size:.73rem;color:var(--text3)">College of Computer Studies</span></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+<div id="toast-container"></div>
+
+<!-- ADMIN PROFILE MODAL -->
+<div class="modal-overlay" id="profile-modal">
+  <div class="modal">
+    <div class="modal-hdr"><div class="modal-ico">&#x1F464;</div><div class="modal-title">Edit Admin Profile</div></div>
+    <div class="avatar-picker">
+      <div class="avatar-preview" id="profile-avatar-preview">AD</div>
+      <div>
+        <label class="avatar-upload-btn" for="avatar-file-input">&#x1F4F7; Upload Photo</label>
+        <input type="file" id="avatar-file-input" accept="image/*" onchange="handleAvatarUpload(event)"/>
+        <div class="avatar-hint">JPG, PNG or GIF &middot; Max 2MB</div>
+        <div style="margin-top:5px"><button onclick="clearAvatar()" style="font-family:'JetBrains Mono',monospace;font-size:.59rem;background:none;border:none;color:var(--red);cursor:pointer">&#x2715; Remove photo</button></div>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-lbl">Display Name / Nickname</label><input class="form-input" type="text" id="profile-name" placeholder="e.g. Jazzer (Admin)"/></div>
+    <div class="form-group"><label class="form-lbl">Role / Title</label><input class="form-input" type="text" id="profile-role" placeholder="e.g. Store Manager"/></div>
+    <div class="form-group"><label class="form-lbl">Email</label><input class="form-input" type="email" id="profile-email" placeholder="admin@zenmarket.com"/></div>
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="closeProfileModal()">Cancel</button>
+      <button class="btn-primary" onclick="saveProfile()">Save Profile</button>
+    </div>
+  </div>
+</div>
+
+<script>
+if(!sessionStorage.getItem('prodx_auth')){window.location.replace('login.html');}
+var STORAGE_KEY='zenmarket_products';
+var ACTIVITY_KEY='zenmarket_activity';
+var ADMIN_PROFILE_KEY='zm_admin_profile';
+var ADMIN_REPORTS_KEY='zm_admin_reports';
+var DEFAULT_PRODUCTS=[
+  {name:'Sample CPU',category:'Processor',brand:'Intel',price:4500,stock_qty:5,specs:'10th Gen LGA1200',image:null},
+  {name:'GTX Card',category:'GPU',brand:'NVIDIA',price:14999,stock_qty:2,specs:'8GB GDDR6, PCIe 4.0',image:null},
+  {name:'16GB DDR5',category:'RAM',brand:'Corsair',price:3499,stock_qty:8,specs:'5600MHz, CL36',image:null},
+  {name:'1TB NVMe',category:'Storage',brand:'Samsung',price:2799,stock_qty:0,specs:'M.2 PCIe 4.0',image:null},
+];
+var DEFAULT_ACTIVITY=[
+  {type:'r',text:'<strong>1TB NVMe</strong> is out of stock',time:'1h ago'},
+  {type:'y',text:'<strong>GTX Card</strong> is running low (2 left)',time:'10m ago'},
+  {type:'g',text:'<strong>16GB DDR5</strong> stock updated to 8',time:'2m ago'},
+  {type:'c',text:'<strong>Admin</strong> logged in',time:'Just now'},
+];
+function loadProducts(){try{var s=localStorage.getItem(STORAGE_KEY);return s?JSON.parse(s):DEFAULT_PRODUCTS;}catch(e){return DEFAULT_PRODUCTS;}}
+function loadActivity(){try{var s=localStorage.getItem(ACTIVITY_KEY);return s?JSON.parse(s):DEFAULT_ACTIVITY;}catch(e){return DEFAULT_ACTIVITY;}}
+function loadProfile(){try{return JSON.parse(localStorage.getItem(ADMIN_PROFILE_KEY))||{};}catch(e){return {};}}
+function saveProfileData(p){localStorage.setItem(ADMIN_PROFILE_KEY,JSON.stringify(p));}
+function loadAdminReports(){try{return JSON.parse(localStorage.getItem(ADMIN_REPORTS_KEY))||[];}catch(e){return[];}}
+if(!localStorage.getItem(STORAGE_KEY))localStorage.setItem(STORAGE_KEY,JSON.stringify(DEFAULT_PRODUCTS));
+if(!localStorage.getItem(ACTIVITY_KEY))localStorage.setItem(ACTIVITY_KEY,JSON.stringify(DEFAULT_ACTIVITY));
+
+function tick(){var n=new Date(),h=n.getHours(),m=n.getMinutes(),ap=h>=12?'PM':'AM';h=h%12||12;var t=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+' '+ap;['clock','clock2','clock3','clock4'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent=t;});}
+tick();setInterval(tick,1000);
+
+var tempAvatarData=null;
+function applyProfile(){
+  var p=loadProfile();var name=p.name||'Admin';var role=p.role||'Administrator';var avatar=p.avatar||null;
+  document.getElementById('sb-uname').textContent=name;document.getElementById('sb-urole').textContent=role;
+  var sbAv=document.getElementById('sb-avatar');
+  if(avatar){sbAv.innerHTML='<img src="'+avatar+'" alt="avatar"/>';}else{sbAv.innerHTML=name.charAt(0).toUpperCase();}
+  document.getElementById('admin-team-name').textContent=name;document.getElementById('admin-team-role').textContent=role;
+  var tAv=document.getElementById('admin-team-av');
+  if(avatar){tAv.innerHTML='<img src="'+avatar+'" style="width:100%;height:100%;object-fit:cover;border-radius:8px"/>';}else{tAv.innerHTML=name.charAt(0).toUpperCase();}
+}
+function openProfileModal(){
+  var p=loadProfile();
+  document.getElementById('profile-name').value=p.name||'Admin';
+  document.getElementById('profile-role').value=p.role||'Administrator';
+  document.getElementById('profile-email').value=p.email||'';
+  tempAvatarData=p.avatar||null;
+  var prev=document.getElementById('profile-avatar-preview');
+  if(p.avatar){prev.innerHTML='<img src="'+p.avatar+'" style="width:100%;height:100%;object-fit:cover;border-radius:11px"/>';}else{prev.innerHTML=(p.name||'Admin').charAt(0).toUpperCase();}
+  document.getElementById('profile-modal').classList.add('open');
+}
+function closeProfileModal(){document.getElementById('profile-modal').classList.remove('open');tempAvatarData=null;}
+function handleAvatarUpload(e){
+  var file=e.target.files[0];if(!file)return;
+  if(file.size>2*1024*1024){showToast('Image must be under 2MB.','error');return;}
+  var reader=new FileReader();
+  reader.onload=function(ev){tempAvatarData=ev.target.result;document.getElementById('profile-avatar-preview').innerHTML='<img src="'+tempAvatarData+'" style="width:100%;height:100%;object-fit:cover;border-radius:11px"/>';};
+  reader.readAsDataURL(file);
+}
+function clearAvatar(){tempAvatarData=null;var p=loadProfile();document.getElementById('profile-avatar-preview').innerHTML=(p.name||'Admin').charAt(0).toUpperCase();document.getElementById('avatar-file-input').value='';}
+function saveProfile(){
+  var name=document.getElementById('profile-name').value.trim()||'Admin';
+  var role=document.getElementById('profile-role').value.trim()||'Administrator';
+  var email=document.getElementById('profile-email').value.trim();
+  var existing=loadProfile();
+  var p={name:name,role:role,email:email,avatar:tempAvatarData!==null?tempAvatarData:(existing.avatar||null)};
+  saveProfileData(p);applyProfile();closeProfileModal();showToast('Profile updated!','success');
+}
+
+function showPage(name){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active');});
+  var pg=document.getElementById('page-'+name);if(pg)pg.classList.add('active');
+  var nb=document.getElementById('nav-'+name);if(nb)nb.classList.add('active');
+  if(name==='dashboard')refreshDashboard();
+  if(name==='reports')refreshReports();
+  if(name==='activity')renderFullActivity();
+}
+function navigate(e,url){e.preventDefault();document.body.classList.add('leaving');setTimeout(function(){window.location.href=url;},250);}
+function countUp(el,target,prefix,suffix,dur){prefix=prefix||'';suffix=suffix||'';dur=dur||800;var start=0,step=target/Math.max(1,Math.floor(dur/16));var t=setInterval(function(){start=Math.min(start+step,target);el.textContent=prefix+Math.round(start).toLocaleString()+suffix;if(start>=target)clearInterval(t);},16);}
+
+var chartInstance=null;
+function refreshDashboard(){
+  var products=loadProducts();var activity=loadActivity();
+  var total=products.length;
+  var totalStock=products.reduce(function(s,p){return s+p.stock_qty;},0);
+  var avgPrice=total?Math.round(products.reduce(function(s,p){return s+p.price;},0)/total):0;
+  var lowOut=products.filter(function(p){return p.stock_qty<=3;}).length;
+  document.getElementById('sb-badge').textContent=total;
+  countUp(document.getElementById('st-total'),total,'','',600);
+  countUp(document.getElementById('st-stock'),totalStock,'','',700);
+  countUp(document.getElementById('st-avg'),avgPrice,'\u20B1','',800);
+  countUp(document.getElementById('st-low'),lowOut,'','',600);
+  var lowItems=products.filter(function(p){return p.stock_qty<=3;});
+  var banner=document.getElementById('alert-banner');
+  if(lowItems.length){banner.classList.add('show');document.getElementById('alert-items').textContent=lowItems.map(function(p){return p.name+' ('+p.stock_qty+' left)';}).join(' \u00B7 ');}
+  else{banner.classList.remove('show');}
+  var tbody=document.getElementById('recent-tbody');tbody.innerHTML='';
+  var slice=products.slice(0,5);
+  if(!slice.length){tbody.innerHTML='<tr><td colspan="4" style="text-align:center;padding:20px;color:var(--text3);font-family:\'JetBrains Mono\',monospace;font-size:.73rem">[ no products yet ]</td></tr>';}
+  else{slice.forEach(function(p,i){var pill=p.stock_qty===0?'<span class="pill p-out"><span class="pdot"></span>OUT</span>':p.stock_qty<=3?'<span class="pill p-low"><span class="pdot"></span>'+p.stock_qty+' LOW</span>':'<span class="pill p-ok"><span class="pdot"></span>'+p.stock_qty+'</span>';tbody.innerHTML+='<tr><td style="font-family:\'JetBrains Mono\',monospace;font-size:.68rem;color:var(--text3)">'+String(i+1).padStart(2,'0')+'</td><td class="td-name">'+p.name+'</td><td class="td-price">\u20B1'+p.price.toLocaleString()+'</td><td>'+pill+'</td></tr>';});}
+  var feed=document.getElementById('activity-feed');feed.innerHTML='';
+  var dotMap={c:'ad-c',g:'ad-g',y:'ad-y',r:'ad-r'};
+  var acts=[].concat(activity).reverse().slice(0,8);
+  if(!acts.length){feed.innerHTML='<div style="text-align:center;padding:20px;font-family:\'JetBrains Mono\',monospace;font-size:.68rem;color:var(--text3)">// No activity yet</div>';}
+  else{acts.forEach(function(a){feed.innerHTML+='<div class="act-item"><div class="act-dot '+(dotMap[a.type]||'ad-c')+'"></div><div class="act-txt">'+a.text+'</div><div class="act-time">'+a.time+'</div></div>';});}
+  buildChart(products);
+}
+function buildChart(products){
+  if(typeof Chart==='undefined'){setTimeout(function(){buildChart(products);},100);return;}
+  var canvas=document.getElementById('stockChart');
+  if(chartInstance){chartInstance.destroy();}
+  chartInstance=new Chart(canvas,{type:'bar',data:{labels:products.map(function(p){return p.name;}),datasets:[{label:'Stock Qty',data:products.map(function(p){return p.stock_qty;}),backgroundColor:products.map(function(p){return p.stock_qty===0?'rgba(255,77,109,.7)':p.stock_qty<=3?'rgba(255,209,102,.7)':'rgba(0,229,255,.7)';}),borderColor:products.map(function(p){return p.stock_qty===0?'#ff4d6d':p.stock_qty<=3?'#ffd166':'#00e5ff';}),borderWidth:1,borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#4a5068',font:{family:'\'JetBrains Mono\', monospace',size:10}},grid:{color:'rgba(255,255,255,.04)'}},y:{beginAtZero:true,ticks:{color:'#4a5068',font:{family:'\'JetBrains Mono\', monospace',size:10},stepSize:1},grid:{color:'rgba(255,255,255,.04)'}}}}});
+}
+
+function renderFullActivity(){
+  var activity=loadActivity();
+  document.getElementById('act-count').textContent=activity.length;
+  var list=document.getElementById('activity-full-list');
+  if(!activity.length){list.innerHTML='<div style="text-align:center;padding:48px 20px;font-family:\'JetBrains Mono\',monospace;font-size:.7rem;color:var(--text3)">// No activity recorded yet</div>';return;}
+  var dotMap={c:'ad-c',g:'ad-g',y:'ad-y',r:'ad-r'};var html='';
+  [].concat(activity).reverse().forEach(function(a,i){html+='<div class="act-row-full"><div class="act-num">'+(activity.length-i).toString().padStart(3,'0')+'</div><div class="act-dot-full '+(dotMap[a.type]||'ad-c')+'"></div><div class="act-txt-full">'+a.text+'</div><div class="act-time-full">'+a.time+'</div></div>';});
+  list.innerHTML=html;
+}
+function clearActivityLog(){if(!confirm('Clear all activity log entries? This cannot be undone.'))return;localStorage.removeItem(ACTIVITY_KEY);renderFullActivity();refreshDashboard();showToast('Activity log cleared.','info');}
+function exportActivityLog(){
+  var activity=loadActivity();
+  if(!activity.length){showToast('No activity to export.','info');return;}
+  var now=new Date();
+  var header='Zen Market — PC Shop Inventory\nActivity Log Export\nGenerated: '+now.toLocaleString('en-PH')+'\n'+'='.repeat(60)+'\n\n';
+  var lines=[];[].concat(activity).reverse().forEach(function(a,i){lines.push('['+(i+1)+'] '+a.time+' | '+a.text.replace(/<[^>]+>/g,''));});
+  var blob=new Blob([header+lines.join('\n')],{type:'text/plain;charset=utf-8'});
+  var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download='zenmarket-activity-'+now.toISOString().slice(0,10)+'.txt';document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+  showToast('Activity log exported!','success');
+}
+function exportReports(){
+  var reports=loadAdminReports();
+  if(!reports.length){showToast('No reports to export.','info');return;}
+  var now=new Date();
+  var header='Zen Market — PC Shop Inventory\nReports Export\nGenerated: '+now.toLocaleString('en-PH')+'\n'+'='.repeat(60)+'\n\n';
+  var lines=[];
+  var cancels=reports.filter(function(r){return r.type==='cancellation';});
+  var received=reports.filter(function(r){return r.type==='received';});
+  var reviews=reports.filter(function(r){return r.type==='review';});
+  lines.push('--- CANCELLATIONS ('+cancels.length+') ---');
+  cancels.forEach(function(r,i){lines.push((i+1)+'. Order #'+r.orderId+' | '+r.customerName+' ('+r.customerEmail+')');lines.push('   Reason: '+r.reason);lines.push('   Date: '+new Date(r.date).toLocaleString('en-PH'));lines.push('');});
+  lines.push('\n--- RECEIVED ORDERS ('+received.length+') ---');
+  received.forEach(function(r,i){lines.push((i+1)+'. Order #'+r.orderId+' | '+r.customerName+' | Total: \u20B1'+r.total.toLocaleString());lines.push('   Date: '+new Date(r.date).toLocaleString('en-PH'));lines.push('');});
+  lines.push('\n--- CUSTOMER REVIEWS ('+reviews.length+') ---');
+  reviews.forEach(function(r,i){lines.push((i+1)+'. Order #'+r.orderId+' | '+r.customerName);if(r.review&&r.review.items){r.review.items.forEach(function(item){if(item.rating>0){lines.push('   '+item.productName+': '+item.rating+'/5'+(item.comment?' — '+item.comment:''));}});}lines.push('   Date: '+new Date(r.date).toLocaleString('en-PH'));lines.push('');});
+  var blob=new Blob([header+lines.join('\n')],{type:'text/plain;charset=utf-8'});
+  var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download='zenmarket-reports-'+now.toISOString().slice(0,10)+'.txt';document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+  showToast('Reports exported!','success');
+}
+
+function showToast(msg,type){type=type||'success';var icons={success:'&#x2713;',error:'&#x2715;',info:'&#x2139;'};var c=document.getElementById('toast-container');var t=document.createElement('div');t.className='toast toast-'+type;t.innerHTML='<span class="toast-icon">'+icons[type]+'</span><span>'+msg+'</span>';c.appendChild(t);setTimeout(function(){t.classList.add('removing');setTimeout(function(){t.remove();},300);},3000);}
+window.showToast=showToast;
+var pendingToast=sessionStorage.getItem('zm_toast');
+if(pendingToast){var td=JSON.parse(pendingToast);sessionStorage.removeItem('zm_toast');setTimeout(function(){showToast(td.msg,td.type);},350);}
+function doLogout(){document.body.classList.add('leaving');setTimeout(function(){sessionStorage.removeItem('prodx_auth');window.location.href='login.html';},250);}
+
+var activeReportTab='cancel';
+function formatReportDate(iso){var d=new Date(iso);return d.toLocaleDateString('en-PH',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});}
+function switchReportTab(tab){activeReportTab=tab;document.querySelectorAll('.report-tab').forEach(function(t){t.classList.remove('active');});document.querySelectorAll('.report-section').forEach(function(s){s.classList.remove('active');});document.getElementById('rtab-'+tab).classList.add('active');document.getElementById('rsect-'+tab).classList.add('active');}
+function refreshReports(){
+  var reports=loadAdminReports();
+  var cancels=reports.filter(function(r){return r.type==='cancellation';}).reverse();
+  var received=reports.filter(function(r){return r.type==='received';}).reverse();
+  var reviews=reports.filter(function(r){return r.type==='review';}).reverse();
+  document.getElementById('cancel-badge').textContent=cancels.length;document.getElementById('received-badge').textContent=received.length;document.getElementById('reviews-badge').textContent=reviews.length;
+  var total=cancels.length+received.length+reviews.length;var rb=document.getElementById('report-badge');if(total>0){rb.textContent=total;rb.style.display='';}else{rb.style.display='none';}
+  var cl=document.getElementById('cancel-list');
+  if(!cancels.length){cl.innerHTML='<div class="report-empty"><div class="re-icon">\u2705</div><div class="re-txt">// No cancellations reported</div></div>';}
+  else{var h='';cancels.forEach(function(r){h+='<div class="rpt-card"><div class="rpt-hdr"><div><div class="rpt-order">#'+r.orderId+'</div><div class="rpt-cust">'+r.customerName+'</div><div style="font-family:\'JetBrains Mono\',monospace;font-size:.6rem;color:var(--text3)">'+r.customerEmail+'</div></div><div class="rpt-date">'+formatReportDate(r.date)+'</div></div><div class="rpt-reason-box"><div class="rpt-reason-lbl">\uD83D\uDEAB Cancellation Reason</div>'+r.reason+'</div></div>';});cl.innerHTML=h;}
+  var rl=document.getElementById('received-list');
+  if(!received.length){rl.innerHTML='<div class="report-empty"><div class="re-icon">\uD83D\uDCE6</div><div class="re-txt">// No received confirmations yet</div></div>';}
+  else{var h2='';received.forEach(function(r){h2+='<div class="rpt-card"><div class="rpt-hdr"><div><div class="rpt-order">#'+r.orderId+'</div><div class="rpt-cust">'+r.customerName+'</div><div style="font-family:\'JetBrains Mono\',monospace;font-size:.6rem;color:var(--text3)">'+r.customerEmail+'</div></div><div class="rpt-date">'+formatReportDate(r.date)+'</div></div><div class="rpt-received-box" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div style="font-size:.82rem;color:var(--green)">\u2705 Customer confirmed delivery received</div><span class="rpt-total">\u20B1'+r.total.toLocaleString()+'</span></div></div>';});rl.innerHTML=h2;}
+  var rvl=document.getElementById('reviews-list');
+  if(!reviews.length){rvl.innerHTML='<div class="report-empty"><div class="re-icon">\u2B50</div><div class="re-txt">// No customer reviews yet</div></div>';}
+  else{var h3='';reviews.forEach(function(r){var iH='';if(r.review&&r.review.items){r.review.items.forEach(function(item){if(item.rating>0){var stars='';for(var i=1;i<=5;i++)stars+=(i<=item.rating?'\u2605':'\u2606');iH+='<div class="rv-item-admin"><div class="rv-product-name">'+item.productName+'</div><div class="rv-star-row"><span class="rv-stars">'+stars+'</span><span style="font-family:\'JetBrains Mono\',monospace;font-size:.6rem;color:var(--text3)">'+item.rating+'/5</span></div>'+(item.comment?'<div class="rv-comment-admin">'+item.comment+'</div>':'')+'</div>';}});}h3+='<div class="rpt-card"><div class="rpt-hdr"><div><div class="rpt-order">#'+r.orderId+'</div><div class="rpt-cust">'+r.customerName+'</div></div><div class="rpt-date">'+formatReportDate(r.date)+'</div></div>'+(iH||'<div style="color:var(--text3);font-size:.76rem;font-family:\'JetBrains Mono\',monospace">No ratings submitted</div>')+'</div>';});rvl.innerHTML=h3;}
+}
+setInterval(function(){var rb=document.getElementById('report-badge');var r=loadAdminReports();if(r.length){rb.textContent=r.length;rb.style.display='';}else{rb.style.display='none';}},10000);
+setTimeout(function(){var rb=document.getElementById('report-badge');var r=loadAdminReports();if(r.length){rb.textContent=r.length;rb.style.display='';}},300);
+
+applyProfile();
+refreshDashboard();
+var targetPage=sessionStorage.getItem('zm_admin_target_page');
+if(targetPage){sessionStorage.removeItem('zm_admin_target_page');showPage(targetPage);}
+</script>
+</body>
+</html>
